@@ -167,7 +167,7 @@ async function cmdHelpEvent(interaction) {
     .setColor(0x2ecc71)
     .setTitle('🎄 圣诞厨房寻宝季 · 活动规则')
     .setDescription(
-      `**12月1日 — 12月24日**，常回厨房开麦、聊天或带朋友入伙，就能自动攒幸运签，圣诞夜直播抽奖，最多抽出 **${cfg.CHRISTMAS_WINNERS_COUNT} 份**礼物。`
+      `**12月1日 — 12月24日**，常回厨房开麦、聊天或带朋友入伙，就能自动攒幸运签，统计结束后直播抽奖，最多抽出 **${cfg.CHRISTMAS_WINNERS_COUNT} 份**礼物。`
     )
     .addFields(
       {
@@ -193,7 +193,7 @@ async function cmdHelpEvent(interaction) {
         name: '🎁 得奖名额与开奖',
         value: [
           `• 入场不满 ${first} 人抽 ${cfg.WINNERS_BASE} 位，满 ${first} 人抽 ${cfg.WINNERS_BASE + 1} 位，之后每多 ${cfg.WINNERS_STEP_USERS} 人加 1 位，满 ${entryNeededForMaxWinners()} 人抽满 ${cfg.CHRISTMAS_WINNERS_COUNT} 位`,
-          `• **12月24日 20:00** 用幸运转盘在直播语音频道开奖，被抽到后 ${cfg.DRAW_CLAIM_SECONDS} 秒内要在场，否则当场重抽`,
+          `• **12月26日 20:00** 用幸运转盘在直播语音频道开奖，被抽到后 ${cfg.DRAW_CLAIM_SECONDS} 秒内要在场，否则当场重抽`,
           '• 每人限中 1 份，签越多机会越大',
         ].join('\n'),
       },
@@ -227,7 +227,7 @@ async function cmdDraw(interaction) {
   if (!testMode) {
     if (Date.now() <= getEventWindow().end) {
       return interaction.reply({
-        content: '⏳ 统计还没截止，12月24日 20:00 之后才能正式开奖。想先预演，请把 `test` 选项选 True。',
+        content: '⏳ 统计还没截止（12月24日 23:59 之后才能正式开奖）。想先预演，请把 `test` 选项选 True。',
         flags: EPHEMERAL,
       });
     }

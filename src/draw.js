@@ -31,7 +31,7 @@ function pickWeighted(candidates) {
 
 function buildResultEmbed(winners, extra = {}) {
   winners = [...winners].sort((a, b) => a.place - b.place);
-  const lines = winners.map((w) => `**第 ${w.place} 位**：<@${w.userId}> ➔ ${PRIZE_TEXT[w.prize] || PRIZE_TEXT.BLINDBOX}`);
+  const lines = winners.map((w) => `**第 ${w.place} 位**：<@${w.userId}>`);
   const embed = new EmbedBuilder()
     .setColor(0xf1c40f)
     .setTitle(extra.title || `🎉 2026 圣诞厨房寻宝季 · ${winners.length} 位得奖名单`)
@@ -349,7 +349,7 @@ async function confirmWinner(session) {
       [place, cur.userId, prize, cur.tickets]
     );
   }
-  await say(session, `🎉 **第 ${place} 位**：<@${cur.userId}> ➔ ${PRIZE_TEXT[prize]}`);
+  await say(session, `🎉 **第 ${place} 位**：<@${cur.userId}>`);
   await finishIfDone(session);
 }
 

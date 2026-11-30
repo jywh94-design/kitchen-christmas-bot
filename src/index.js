@@ -2,7 +2,7 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, Events, MessageFlags } = require('discord.js');
 const cron = require('node-cron');
 const cfg = require('./config');
-const { pool, initDB, isEventActive, addActivity, getMYParts } = require('./db');
+const { pool, initDB, isEventActive, addActivity, getMYParts, getEventWindow } = require('./db');
 const { handleCommand } = require('./commands');
 const { handleVoteButton } = require('./draw');
 const { buildReport } = require('./report');
@@ -244,11 +244,19 @@ async function handleMemberAdd(member) {
   }
 }
 
-// ---------- 成员退群：拉新签暂时作废（他回来就恢复） ----------
+// ---------- 成员退群 ----------
+// 统计期内退群：他的活动数据（签数、打卡、被邀请记录）全部清零，回来算新人。
+// 统计截止后退群：不清数据（避免开奖前名单被动），只标记已退群，转盘开奖时会自动排除不在服务器的人。
 client.on(Events.GuildMemberRemove, async (member) => {
   try {
     if (member.guild.id !== GUILD_ID) return;
-    await pool.query(`UPDATE invite_records SET left_guild = TRUE WHERE invitee_id = $1`, [member.id]);
+    if (Date.now() <= getEventWindow().end) {
+      await pool.query(`DELETE FROM daily_activity WHERE user_id = $1`, [member.id]);
+      await pool.query(`DELETE FROM user_stats WHERE user_id = $1`, [member.id]);
+      await pool.query(`DELETE FROM invite_records WHERE invitee_id = $1`, [member.id]);
+    } else {
+      await pool.query(`UPDATE invite_records SET left_guild = TRUE WHERE invitee_id = $1`, [member.id]);
+    }
   } catch (err) {
     console.error('退群处理异常:', err.message);
   }

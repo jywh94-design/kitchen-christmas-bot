@@ -16,7 +16,7 @@ function buildCommands() {
 
     new SlashCommandBuilder()
       .setName('draw-christmas')
-      .setDescription('🎄 【管理员】现场直播开奖（12月24日 20:00 之后才能正式开奖）')
+      .setDescription('🎄 【管理员】现场直播开奖（统计截止后才能正式开奖，计划 12月26日 20:00）')
       .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addBooleanOption((o) =>
         o
