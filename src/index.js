@@ -152,7 +152,7 @@ client.once(Events.ClientReady, async () => {
         const left = 25 - day;
         const leftText = left <= 1 ? '⏰ **今天是活动最后一天！** 统计到今晚 23:59 截止' : `⏳ 活动还剩 **${left} 天**（12月24日 23:59 截止）`;
         await channel.send({
-          content: `@everyone\n${content}\n${leftText}`,
+          content: `@here\n${content}\n${leftText}`,
           files,
           allowedMentions: { parse: ['everyone'] },
         });
