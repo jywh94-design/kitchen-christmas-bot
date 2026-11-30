@@ -148,7 +148,14 @@ client.once(Events.ClientReady, async () => {
       try {
         const channel = await client.channels.fetch(reportChannelId);
         const { content, files } = await buildReport(guild, `🕛 **【厨房夜宵战报】12月${day}日 00:00 签筒盘点！**`);
-        await channel.send({ content, files });
+        // 12/1 起，12/24 当天算最后一天：剩余天数 = 25 - 今天的日期（含今天）
+        const left = 25 - day;
+        const leftText = left <= 1 ? '⏰ **今天是活动最后一天！** 统计到今晚 23:59 截止' : `⏳ 活动还剩 **${left} 天**（12月24日 23:59 截止）`;
+        await channel.send({
+          content: `@everyone\n${content}\n${leftText}`,
+          files,
+          allowedMentions: { parse: ['everyone'] },
+        });
       } catch (err) {
         console.error('每日战报发送失败:', err.message);
       }
