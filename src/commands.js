@@ -173,7 +173,7 @@ async function cmdHelpEvent(interaction) {
       {
         name: '✅ 什么算有效活跃',
         value:
-          `当天开麦满 **${cfg.DAILY_VOICE_MINUTES} 分钟**，或有效聊天满 **${cfg.DAILY_MESSAGES} 条**，算 1 个有效打卡日。\n` +
+          `当天开麦满 **${cfg.DAILY_VOICE_MINUTES} 分钟**，或有效聊天达标，算 1 个有效打卡日。\n` +
           `开麦指没闭麦、没关听筒，且频道里至少有 ${cfg.MIN_VOICE_HUMANS} 位这样的真人。聊天每条至少 ${cfg.MIN_MESSAGE_LENGTH} 个字，${cfg.MESSAGE_COOLDOWN_SEC} 秒最多记 1 条。`,
       },
       {
@@ -193,7 +193,6 @@ async function cmdHelpEvent(interaction) {
         name: '🎁 得奖名额与开奖',
         value: [
           `• 入场不满 ${first} 人抽 ${cfg.WINNERS_BASE} 位，满 ${first} 人抽 ${cfg.WINNERS_BASE + 1} 位，之后每多 ${cfg.WINNERS_STEP_USERS} 人加 1 位，满 ${entryNeededForMaxWinners()} 人抽满 ${cfg.CHRISTMAS_WINNERS_COUNT} 位`,
-          `• 入场满 ${cfg.UPGRADE_ENTRY_THRESHOLD} 人：最先抽出的 ${cfg.UPGRADE_TOP_COUNT} 位升级为「主厨豪华至尊大礼」`,
           `• **12月24日 20:00** 用幸运转盘在直播语音频道开奖，被抽到后 ${cfg.DRAW_CLAIM_SECONDS} 秒内要在场，否则当场重抽`,
           '• 每人限中 1 份，签越多机会越大',
         ].join('\n'),
