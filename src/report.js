@@ -26,7 +26,7 @@ async function buildReport(guild, title) {
     `${title}\n` +
     `🎟️ 全服累计总签数：**${totalServerTickets} 张**　　👨‍🍳 已解锁入场人数：**${totalEntryUsers} 人**`;
 
-  return { content, files };
+  return { content, files, totalServerTickets };
 }
 
 module.exports = { buildReport };
