@@ -57,6 +57,82 @@ async function initDB() {
     );
   `);
   console.log('✅ PostgreSQL 数据库表结构初始化完成');
+  await cleanSeedData();
+}
+
+// 自动清理误触发 /test-simulate seed 注入的模拟测试数据（只删 999000... 假账号和 12/1 前的假记录，完全保留 12 月真实数据）
+async function cleanSeedData() {
+  const check = await pool.query(`
+    SELECT
+      EXISTS(SELECT 1 FROM user_stats WHERE user_id LIKE '999000%') OR
+      EXISTS(SELECT 1 FROM daily_activity WHERE user_id LIKE '999000%' OR activity_date < '2026-12-01') OR
+      EXISTS(SELECT 1 FROM invite_records WHERE invite_code = 'TESTCODE' OR invitee_id LIKE '999000%')
+      AS has_seed
+  `);
+  if (!check.rows[0]?.has_seed) return;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const adminsRes = await client.query(`
+      SELECT DISTINCT inviter_id AS user_id FROM invite_records WHERE invite_code = 'TESTCODE'
+      UNION
+      SELECT DISTINCT user_id FROM daily_activity WHERE activity_date < '2026-12-01' AND user_id NOT LIKE '999000%'
+    `);
+    const adminIds = adminsRes.rows.map((r) => r.user_id).filter(Boolean);
+
+    const delInv = await client.query(
+      `DELETE FROM invite_records WHERE invite_code = 'TESTCODE' OR invitee_id LIKE '999000%'`
+    );
+    const delDaily = await client.query(
+      `DELETE FROM daily_activity WHERE user_id LIKE '999000%' OR activity_date < '2026-12-01'`
+    );
+    const delStats = await client.query(
+      `DELETE FROM user_stats WHERE user_id LIKE '999000%'`
+    );
+
+    if (adminIds.length > 0) {
+      await client.query(
+        `UPDATE user_stats u
+         SET voice_seconds = d.vs,
+             valid_messages = d.vm,
+             has_entry_role = (d.vdays >= $2),
+             updated_at = NOW()
+         FROM (
+           SELECT user_id,
+                  COALESCE(SUM(voice_seconds), 0)::int AS vs,
+                  COALESCE(SUM(valid_messages), 0)::int AS vm,
+                  COUNT(*) FILTER (WHERE is_valid_day = TRUE)::int AS vdays
+           FROM daily_activity
+           WHERE user_id = ANY($1::varchar[]) AND activity_date >= '2026-12-01'
+           GROUP BY user_id
+         ) d
+         WHERE u.user_id = d.user_id`,
+        [adminIds, cfg.ENTRY_VALID_DAYS]
+      );
+
+      await client.query(
+        `DELETE FROM user_stats u
+         WHERE u.user_id = ANY($1::varchar[])
+           AND NOT EXISTS (
+             SELECT 1 FROM daily_activity da
+             WHERE da.user_id = u.user_id AND da.activity_date >= '2026-12-01'
+           )`,
+        [adminIds]
+      );
+    }
+
+    await client.query('COMMIT');
+    console.log(
+      `🧹 已自动清理模拟测试数据：假玩家 ${delStats.rowCount} 条、测试打卡 ${delDaily.rowCount} 条、测试邀请 ${delInv.rowCount} 条，还原管理员 ${adminIds.length} 人`
+    );
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('⚠️ 自动清理模拟测试数据失败:', err.message);
+  } finally {
+    client.release();
+  }
 }
 
 // ---------- 马来西亚时间工具 ----------

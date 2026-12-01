@@ -294,6 +294,14 @@ async function cmdTestSimulate(interaction) {
   const maxTotal = cfg.MAX_BASE_TICKETS + cfg.MAX_INVITE_TICKETS;
 
   if (action === 'seed') {
+    const protectFrom = new Date(cfg.PROTECT_RESET_FROM_ISO).getTime();
+    if (Date.now() >= protectFrom && process.env.ALLOW_RESET !== 'true') {
+      return interaction.reply({
+        content: '🛑 正式活动已经开始，已禁止注入模拟数据。',
+        flags: EPHEMERAL,
+      });
+    }
+
     await interaction.deferReply({ flags: EPHEMERAL });
 
     const adminId = interaction.user.id;
