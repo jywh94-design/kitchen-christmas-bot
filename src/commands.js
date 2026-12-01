@@ -32,6 +32,16 @@ function progressBar(pct, len = 10) {
   return '█'.repeat(filled) + '░'.repeat(len - filled);
 }
 
+// 管理员指令权限校验：优先只允许 OWNER_USER_IDS 里的用户；未设置时仅允许服务器群主
+function isAdminAllowed(interaction) {
+  const owners = (process.env.OWNER_USER_IDS || '')
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter((s) => /^\d{5,25}$/.test(s));
+  if (owners.length > 0) return owners.includes(interaction.user.id);
+  return !!interaction.guild && interaction.user.id === interaction.guild.ownerId;
+}
+
 async function handleCommand(interaction) {
   switch (interaction.commandName) {
     case 'my-tickets':
@@ -41,8 +51,14 @@ async function handleCommand(interaction) {
     case 'help-event':
       return cmdHelpEvent(interaction);
     case 'draw-christmas':
+      if (!isAdminAllowed(interaction)) {
+        return interaction.reply({ content: '🛑 只有指定主厨才能使用这个管理员指令。', flags: EPHEMERAL });
+      }
       return cmdDraw(interaction);
     case 'test-simulate':
+      if (!isAdminAllowed(interaction)) {
+        return interaction.reply({ content: '🛑 只有指定主厨才能使用这个管理员指令。', flags: EPHEMERAL });
+      }
       return cmdTestSimulate(interaction);
   }
 }
