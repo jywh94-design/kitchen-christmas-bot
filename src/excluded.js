@@ -1,10 +1,7 @@
 // 不参与活动的账号（已知小号、不参加的管理员等）
 // 在 Railway 变量里设置：EXCLUDED_USER_IDS=用户ID1,用户ID2,用户ID3
 function list() {
-  return (process.env.EXCLUDED_USER_IDS || '')
-    .split(/[,\s]+/)
-    .map((s) => s.trim())
-    .filter((s) => /^\d{5,25}$/.test(s));
+  return Array.from(new Set((process.env.EXCLUDED_USER_IDS || '').match(/\d{5,25}/g) || []));
 }
 
 function isExcluded(userId) {

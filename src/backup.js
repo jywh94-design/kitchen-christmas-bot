@@ -2,7 +2,7 @@
 const { AttachmentBuilder } = require('discord.js');
 const { pool, getMYParts } = require('./db');
 const { computeTickets } = require('./rules');
-const { isExcluded } = require('./excluded');
+const { isExcluded, sqlList } = require('./excluded');
 const { resolveMembers } = require('./members');
 
 const csvCell = (v) => {
@@ -19,7 +19,8 @@ async function buildBackup(guild, title) {
     FROM user_stats s
     LEFT JOIN (SELECT user_id, COUNT(*)::int AS valid_days FROM daily_activity WHERE is_valid_day = TRUE GROUP BY user_id) d ON d.user_id = s.user_id
     LEFT JOIN (SELECT inviter_id, COUNT(*)::int AS cnt FROM invite_records
-               WHERE is_verified = TRUE AND NOT COALESCE(left_guild, FALSE) GROUP BY inviter_id) i ON i.inviter_id = s.user_id
+               WHERE is_verified = TRUE AND NOT COALESCE(left_guild, FALSE)
+                 AND invitee_id NOT IN (${sqlList()}) GROUP BY inviter_id) i ON i.inviter_id = s.user_id
     ORDER BY s.user_id`);
   const info = await resolveMembers(guild, stats.rows.map((r) => r.user_id));
 

@@ -9,6 +9,7 @@ const { buildReport } = require('./report');
 const { buildBackup } = require('./backup');
 const { registerCommands } = require('./register');
 const { startWebServer } = require('./web');
+const { excludedIds } = require('./excluded');
 
 // 兜底：任何没接住的错误只记录日志，不让机器人崩溃退出
 process.on('unhandledRejection', (err) => console.error('未处理的异步错误:', err));
@@ -94,6 +95,8 @@ async function voiceTick(guild) {
 client.once(Events.ClientReady, async () => {
   console.log(`🤖 厨房圣诞算签机器人已上线：${client.user.tag}`);
   await initDB();
+  const exIds = excludedIds();
+  console.log(`🚫 已加载排除名单 ${exIds.length} 人${exIds.length ? `（尾号：${exIds.map((id) => id.slice(-4)).join(', ')}）` : ''}`);
 
   try {
     await registerCommands();
