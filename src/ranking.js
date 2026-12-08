@@ -4,7 +4,7 @@ const { renderRankImage } = require('./rankImage');
 const { resolveMembers } = require('./members');
 
 const CACHE_MS = 60 * 1000;
-const TOP_N = 9;
+const TOP_N = 20;
 let cache = null;
 
 function invalidateRankCache() {
