@@ -5,18 +5,19 @@ const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 const ASSETS = path.join(__dirname, '..', 'assets');
 const FAMILY = 'KitchenSans';
 
-const INK = '#4A1D12';      // 名字：深棕
+const INK = '#9B1110';      // 名字：醒目圣诞深红
+const HALO = 'rgba(255, 252, 245, 0.92)';
 const RED = '#B3261E';      // 签数：圣诞红
 const MUTED = 'rgba(74,29,18,0.42)';
 const CREAM = '#FFF1D6';
 
 // 各档位（#1、#2-3、#4-5、#6-12、#13-20）在 1672×941 画布上的字号与签数红标规格
 const TIER_SPEC = {
-  1: { nameSize: 28, minSize: 18, emptySize: 23, pillFont: 21, pillPadX: 20, pillH: 31, pillRx: 0.92, pillRy: -0.62 },
-  2: { nameSize: 25, minSize: 16, emptySize: 21, pillFont: 20, pillPadX: 18, pillH: 28, pillRx: 0.92, pillRy: -0.62 },
-  3: { nameSize: 20, minSize: 13, emptySize: 16, pillFont: 16, pillPadX: 15, pillH: 25, pillRx: 0.95, pillRy: -0.68 },
-  4: { nameSize: 17, minSize: 12, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.95, pillRy: -0.70 },
-  5: { nameSize: 17, minSize: 12, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.95, pillRy: -0.70 },
+  1: { nameSize: 28, minSize: 18, emptySize: 22, pillFont: 21, pillPadX: 20, pillH: 31, pillRx: 0.90, pillRy: -0.62 },
+  2: { nameSize: 24, minSize: 15, emptySize: 20, pillFont: 20, pillPadX: 18, pillH: 28, pillRx: 0.90, pillRy: -0.62 },
+  3: { nameSize: 21, minSize: 14, emptySize: 16, pillFont: 16, pillPadX: 15, pillH: 25, pillRx: 0.94, pillRy: -0.68 },
+  4: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.92, pillRy: -0.68 },
+  5: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.92, pillRy: -0.68 },
 };
 
 let fontReady = false;
@@ -55,13 +56,24 @@ function fitText(ctx, text, maxW) {
   return chars.join('') + '…';
 }
 
-function drawText(ctx, text, x, y, size, fill, align, maxW) {
+function drawText(ctx, text, x, y, size, fill, align, maxW, halo = false) {
   ctx.font = `bold ${size}px ${FAMILY}`;
   ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'alphabetic';
   const shown = maxW ? fitText(ctx, text, maxW) : text;
+  const m = ctx.measureText(shown);
+  const drawY =
+    m.actualBoundingBoxAscent !== undefined && m.actualBoundingBoxDescent !== undefined
+      ? y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2
+      : y;
+  if (halo) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = HALO;
+    ctx.strokeText(shown, x, drawY);
+  }
   ctx.fillStyle = fill;
-  ctx.fillText(shown, x, y);
+  ctx.fillText(shown, x, drawY);
 }
 
 function hashColor(seed) {
@@ -126,7 +138,7 @@ function drawTicketPill(ctx, cx, cy, label, spec) {
   ctx.strokeStyle = CREAM;
   ctx.stroke();
 
-  drawText(ctx, label, cx, cy + 1, spec.pillFont, CREAM, 'center');
+  drawText(ctx, label, cx, cy, spec.pillFont, CREAM, 'center');
 }
 
 // entries: [{ name, tickets, avatar(Buffer|null) }]，已按名次排好，最多用前 20 个
@@ -155,10 +167,11 @@ async function renderRankImage(entries) {
   for (let i = 0; i < SLOTS.length; i++) {
     const slot = SLOTS[i];
     const spec = TIER_SPEC[slot.tier] || TIER_SPEC[5];
+    const plateX = slot.plateX ?? slot.cx;
     const e = entries[i];
 
     if (!e) {
-      drawText(ctx, '虚位以待', slot.cx, slot.plateY, spec.emptySize, MUTED, 'center', slot.plateMaxW);
+      drawText(ctx, '虚位以待', plateX, slot.plateY, spec.emptySize, MUTED, 'center', slot.plateMaxW);
       continue;
     }
 
@@ -169,7 +182,7 @@ async function renderRankImage(entries) {
       size -= 1;
       ctx.font = `bold ${size}px ${FAMILY}`;
     }
-    drawText(ctx, name, slot.cx, slot.plateY, size, INK, 'center', slot.plateMaxW);
+    drawText(ctx, name, plateX, slot.plateY, size, INK, 'center', slot.plateMaxW, true);
 
     const pillCx = slot.cx + slot.rx * spec.pillRx;
     const pillCy = slot.cy + slot.ry * spec.pillRy;
