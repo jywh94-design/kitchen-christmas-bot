@@ -10,13 +10,13 @@ const RED = '#B3261E';      // 签数：圣诞红
 const MUTED = 'rgba(74,29,18,0.42)';
 const CREAM = '#FFF1D6';
 
-// 各档位（#1、#2-3、#4-5、#6-12、#13-20）在 2048×1152 画布上的字号与签数红标规格
+// 各档位（#1、#2-3、#4-5、#6-12、#13-20）在 1672×941 画布上的字号与签数红标规格
 const TIER_SPEC = {
-  1: { nameSize: 34, minSize: 22, emptySize: 28, pillFont: 26, pillPadX: 24, pillH: 38, pillRx: 0.92, pillRy: -0.62 },
-  2: { nameSize: 30, minSize: 20, emptySize: 26, pillFont: 24, pillPadX: 22, pillH: 34, pillRx: 0.92, pillRy: -0.62 },
-  3: { nameSize: 24, minSize: 16, emptySize: 20, pillFont: 20, pillPadX: 18, pillH: 30, pillRx: 0.95, pillRy: -0.68 },
-  4: { nameSize: 20, minSize: 14, emptySize: 17, pillFont: 18, pillPadX: 16, pillH: 26, pillRx: 0.95, pillRy: -0.70 },
-  5: { nameSize: 20, minSize: 14, emptySize: 17, pillFont: 18, pillPadX: 16, pillH: 26, pillRx: 0.95, pillRy: -0.70 },
+  1: { nameSize: 28, minSize: 18, emptySize: 23, pillFont: 21, pillPadX: 20, pillH: 31, pillRx: 0.92, pillRy: -0.62 },
+  2: { nameSize: 25, minSize: 16, emptySize: 21, pillFont: 20, pillPadX: 18, pillH: 28, pillRx: 0.92, pillRy: -0.62 },
+  3: { nameSize: 20, minSize: 13, emptySize: 16, pillFont: 16, pillPadX: 15, pillH: 25, pillRx: 0.95, pillRy: -0.68 },
+  4: { nameSize: 17, minSize: 12, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.95, pillRy: -0.70 },
+  5: { nameSize: 17, minSize: 12, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.95, pillRy: -0.70 },
 };
 
 let fontReady = false;
@@ -80,7 +80,7 @@ async function drawAvatarCover(ctx, avatarBuf, slot, name) {
       img = null;
     }
   }
-  const pad = 6;
+  const pad = 5;
   const rx = (slot.rx || slot.R) + pad;
   const ry = (slot.ry || slot.R) + pad;
   const boxX = slot.cx - rx;
@@ -122,7 +122,7 @@ function drawTicketPill(ctx, cx, cy, label, spec) {
   ctx.closePath();
   ctx.fillStyle = RED;
   ctx.fill();
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2;
   ctx.strokeStyle = CREAM;
   ctx.stroke();
 
