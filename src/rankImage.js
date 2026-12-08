@@ -7,17 +7,18 @@ const FAMILY = 'KitchenSans';
 
 const INK = '#9B1110';      // 名字：醒目圣诞深红
 const HALO = 'rgba(255, 252, 245, 0.92)';
-const RED = '#B3261E';      // 签数：圣诞红
+const RED = '#D91E18';      // 签数：高饱和圣诞正红
+const PILL_BORDER = '#FFF3C4';
+const WHITE = '#FFFFFF';
 const MUTED = 'rgba(74,29,18,0.42)';
-const CREAM = '#FFF1D6';
 
 // 各档位（#1、#2-3、#4-5、#6-12、#13-20）在 1672×941 画布上的字号与签数红标规格
 const TIER_SPEC = {
-  1: { nameSize: 28, minSize: 18, emptySize: 22, pillFont: 21, pillPadX: 20, pillH: 31, pillRx: 0.90, pillRy: -0.62 },
-  2: { nameSize: 24, minSize: 15, emptySize: 20, pillFont: 20, pillPadX: 18, pillH: 28, pillRx: 0.90, pillRy: -0.62 },
-  3: { nameSize: 21, minSize: 14, emptySize: 16, pillFont: 16, pillPadX: 15, pillH: 25, pillRx: 0.94, pillRy: -0.68 },
-  4: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.92, pillRy: -0.68 },
-  5: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 15, pillPadX: 13, pillH: 22, pillRx: 0.92, pillRy: -0.68 },
+  1: { nameSize: 28, minSize: 18, emptySize: 22, pillFont: 28, pillPadX: 24, pillH: 40, pillRx: 0.96, pillRy: -0.62 },
+  2: { nameSize: 24, minSize: 15, emptySize: 20, pillFont: 26, pillPadX: 22, pillH: 37, pillRx: 0.96, pillRy: -0.62 },
+  3: { nameSize: 21, minSize: 14, emptySize: 16, pillFont: 22, pillPadX: 18, pillH: 32, pillRx: 0.98, pillRy: -0.66 },
+  4: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 20, pillPadX: 16, pillH: 29, pillRx: 0.98, pillRy: -0.66 },
+  5: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 20, pillPadX: 16, pillH: 29, pillRx: 0.98, pillRy: -0.66 },
 };
 
 let fontReady = false;
@@ -121,24 +122,36 @@ function drawTicketPill(ctx, cx, cy, label, spec) {
   ctx.font = `bold ${spec.pillFont}px ${FAMILY}`;
   const h = spec.pillH;
   const r = h / 2;
-  const w = Math.max(h + 8, ctx.measureText(label).width + spec.pillPadX);
+  const w = Math.max(h + 10, ctx.measureText(label).width + spec.pillPadX);
   const x0 = cx - w / 2;
   const y0 = cy - h / 2;
 
-  ctx.beginPath();
-  ctx.moveTo(x0 + r, y0);
-  ctx.lineTo(x0 + w - r, y0);
-  ctx.arc(x0 + w - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
-  ctx.lineTo(x0 + r, y0 + h);
-  ctx.arc(x0 + r, y0 + r, r, Math.PI / 2, (Math.PI * 3) / 2);
-  ctx.closePath();
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(x0 + r, y0);
+    ctx.lineTo(x0 + w - r, y0);
+    ctx.arc(x0 + w - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x0 + r, y0 + h);
+    ctx.arc(x0 + r, y0 + r, r, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(40, 5, 5, 0.55)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 2;
+  trace();
   ctx.fillStyle = RED;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = CREAM;
+  ctx.restore();
+
+  trace();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PILL_BORDER;
   ctx.stroke();
 
-  drawText(ctx, label, cx, cy, spec.pillFont, CREAM, 'center');
+  drawText(ctx, label, cx, cy, spec.pillFont, WHITE, 'center');
 }
 
 // entries: [{ name, tickets, avatar(Buffer|null) }]，已按名次排好，最多用前 20 个
