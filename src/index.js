@@ -156,8 +156,10 @@ client.once(Events.ClientReady, async () => {
         // 12/1 起，12/24 当天算最后一天：剩余天数 = 25 - 今天的日期（含今天）
         const left = 25 - day;
         const leftText = left <= 1 ? '⏰ **今天是活动最后一天！** 统计到今晚 23:59 截止' : `⏳ 活动还剩 **${left} 天**（12月24日 23:59 截止）`;
+        // 从 12/10 起每 3 天用一次 @everyone（12/10, 12/13, 12/16, 12/19, 12/22），其余日期用 @here
+        const mention = day >= 10 && (day - 10) % 3 === 0 ? '@everyone' : '@here';
         await channel.send({
-          content: `@here\n${content}\n${leftText}`,
+          content: `${mention}\n${content}\n${leftText}`,
           files,
           allowedMentions: { parse: ['everyone'] },
         });
