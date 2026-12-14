@@ -5,6 +5,7 @@ const {
   getUserTicketSummary,
   getEventWindow,
   getMYDateString,
+  getMYParts,
 } = require('./db');
 const { nextTier, entryNeededForMaxWinners } = require('./rules');
 const { createSession, buildResultEmbed } = require('./draw');
@@ -405,6 +406,36 @@ async function cmdTestSimulate(interaction) {
       );
     }
     return interaction.editReply(`✅ 已发送到 <#${channelId}>，去看看图片和文字显示对不对。`);
+  }
+
+  if (action === 'send_report_everyone') {
+    await interaction.deferReply({ flags: EPHEMERAL });
+    const channelId = process.env.REPORT_CHANNEL_ID;
+    if (!channelId) return interaction.editReply('❌ 还没设置 `REPORT_CHANNEL_ID`（战报频道 ID）。');
+    let target;
+    try {
+      target = await interaction.client.channels.fetch(channelId);
+    } catch (err) {
+      return interaction.editReply(`❌ 找不到战报频道，或机器人看不到它：${err.message}`);
+    }
+    const { month, day } = getMYParts();
+    const { content, files } = await buildReport(interaction.guild, `📢 **【厨房实时战报】${month}月${day}日 签筒盘点！**`);
+    const left = month === 12 ? 25 - day : 0;
+    const leftText =
+      month === 12 && day <= 24
+        ? left <= 1
+          ? '⏰ **今天是活动最后一天！** 统计到今晚 23:59 截止'
+          : `⏳ 活动还剩 **${left} 天**（12月24日 23:59 截止）`
+        : '';
+    const text = `@everyone\n${content}${leftText ? `\n${leftText}` : ''}`;
+    try {
+      await target.send({ content: text, files, allowedMentions: { parse: ['everyone'] } });
+    } catch (err) {
+      return interaction.editReply(
+        `❌ 发送失败：${err.message}\n请检查机器人在该频道有没有「查看频道」「发送消息」「附加文件」「提及 @everyone」权限。`
+      );
+    }
+    return interaction.editReply(`✅ 已带 \`@everyone\` 发送正式战报到 <#${channelId}>！`);
   }
 
   if (action === 'send_backup') {
