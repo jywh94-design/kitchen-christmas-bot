@@ -482,24 +482,20 @@ async function cmdSetInviter(interaction) {
   try {
     await client.query('BEGIN');
 
+    const firstDay = await client.query(
+      `SELECT MIN(activity_date) AS first_date FROM daily_activity WHERE user_id = $1`,
+      [invitee.id]
+    );
+    const defaultJoinedDate = firstDay.rows[0]?.first_date || getMYDateString();
+
     const up = await client.query(
       `INSERT INTO invite_records (invitee_id, inviter_id, invite_code, is_verified, joined_date, left_guild)
-       VALUES (
-         $1,
-         $2,
-         'MANUAL',
-         FALSE,
-         COALESCE(
-           (SELECT MIN(activity_date) FROM daily_activity WHERE user_id = $1),
-           $3
-         ),
-         FALSE
-       )
+       VALUES ($1, $2, 'MANUAL', FALSE, $3, FALSE)
        ON CONFLICT (invitee_id) DO UPDATE
        SET inviter_id = EXCLUDED.inviter_id,
            left_guild = FALSE
        RETURNING joined_date`,
-      [invitee.id, inviter.id, getMYDateString()]
+      [invitee.id, inviter.id, defaultJoinedDate]
     );
     joinedDate = up.rows[0]?.joined_date || '2026-12-01';
 
