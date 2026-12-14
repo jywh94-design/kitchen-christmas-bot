@@ -4,6 +4,7 @@ const {
   pool,
   getUserTicketSummary,
   getEventWindow,
+  getMYDateString,
 } = require('./db');
 const { nextTier, entryNeededForMaxWinners } = require('./rules');
 const { createSession, buildResultEmbed } = require('./draw');
@@ -60,6 +61,11 @@ async function handleCommand(interaction) {
         return interaction.reply({ content: '🛑 只有指定主厨才能使用这个管理员指令。', flags: EPHEMERAL });
       }
       return cmdTestSimulate(interaction);
+    case 'set-inviter':
+      if (!isAdminAllowed(interaction)) {
+        return interaction.reply({ content: '🛑 只有指定主厨才能使用这个管理员指令。', flags: EPHEMERAL });
+      }
+      return cmdSetInviter(interaction);
   }
 }
 
@@ -451,6 +457,82 @@ async function cmdTestSimulate(interaction) {
       flags: EPHEMERAL,
     });
   }
+}
+
+// =====================================================================
+// /set-inviter：手动指定或修改某位成员的拉新邀请人
+// =====================================================================
+async function cmdSetInviter(interaction) {
+  const invitee = interaction.options.getUser('invitee', true);
+  const inviter = interaction.options.getUser('inviter', true);
+
+  if (invitee.bot || inviter.bot) {
+    return interaction.reply({ content: '❌ 不能选择机器人账号。', flags: EPHEMERAL });
+  }
+  if (invitee.id === inviter.id) {
+    return interaction.reply({ content: '❌ 被邀请人和邀请人不能是同一个人。', flags: EPHEMERAL });
+  }
+
+  await interaction.deferReply({ flags: EPHEMERAL });
+
+  const client = await pool.connect();
+  let joinedDate;
+  let validDays = 0;
+  let verified = false;
+  try {
+    await client.query('BEGIN');
+
+    const up = await client.query(
+      `INSERT INTO invite_records (invitee_id, inviter_id, invite_code, is_verified, joined_date, left_guild)
+       VALUES (
+         $1,
+         $2,
+         'MANUAL',
+         FALSE,
+         COALESCE(
+           (SELECT MIN(activity_date) FROM daily_activity WHERE user_id = $1),
+           $3
+         ),
+         FALSE
+       )
+       ON CONFLICT (invitee_id) DO UPDATE
+       SET inviter_id = EXCLUDED.inviter_id,
+           left_guild = FALSE
+       RETURNING joined_date`,
+      [invitee.id, inviter.id, getMYDateString()]
+    );
+    joinedDate = up.rows[0]?.joined_date || '2026-12-01';
+
+    const cnt = await client.query(
+      `SELECT COUNT(*)::int AS cnt FROM daily_activity
+       WHERE user_id = $1 AND is_valid_day = TRUE AND activity_date >= $2`,
+      [invitee.id, joinedDate]
+    );
+    validDays = cnt.rows[0]?.cnt || 0;
+    verified = validDays >= cfg.INVITE_VERIFY_DAYS;
+
+    await client.query(`UPDATE invite_records SET is_verified = $2 WHERE invitee_id = $1`, [invitee.id, verified]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  invalidateRankCache();
+
+  const status = verified
+    ? `已满 ${cfg.INVITE_VERIFY_DAYS} 天有效打卡，**已自动转正（+1 拉新签）**！`
+    : `目前有效打卡 **${validDays}/${cfg.INVITE_VERIFY_DAYS}** 天，满 ${cfg.INVITE_VERIFY_DAYS} 天后会自动给邀请人 +1 签。`;
+  const note =
+    isExcluded(invitee.id) || isExcluded(inviter.id)
+      ? '\n⚠️ 注意：其中有账号在排除名单（`EXCLUDED_USER_IDS`）里，不会计入排行榜和抽奖。'
+      : '';
+
+  return interaction.editReply(
+    `✅ 已将 <@${invitee.id}> 的邀请人设置为 <@${inviter.id}>（入群基准日：${joinedDate}）。\n${status}${note}`
+  );
 }
 
 module.exports = { handleCommand };

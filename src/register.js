@@ -48,6 +48,23 @@ function buildCommands() {
           .setDescription('选「清空全部活动数据」时，这里必须输入大写英文 RESET')
           .setRequired(false)
       ),
+
+    new SlashCommandBuilder()
+      .setName('set-inviter')
+      .setDescription('🤝 【管理员】手动指定或修改某位成员的拉新邀请人')
+      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+      .addUserOption((o) =>
+        o
+          .setName('invitee')
+          .setDescription('被邀请入群的人（例如 @tamtam）')
+          .setRequired(true)
+      )
+      .addUserOption((o) =>
+        o
+          .setName('inviter')
+          .setDescription('实际拉他入群的邀请人（例如 @ziler）')
+          .setRequired(true)
+      ),
   ].map((cmd) => cmd.toJSON());
 }
 
