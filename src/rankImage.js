@@ -1,24 +1,22 @@
-// 把前 20 名的头像、名字、签数画到排行榜模板图上
+// 把前 20 名的头像、名字（红丝带）、签数（奶油小牌）画到圣诞树排行榜模板图上
 const path = require('path');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 const FAMILY = 'KitchenSans';
 
-const INK = '#9B1110';      // 名字：醒目圣诞深红
-const HALO = 'rgba(255, 252, 245, 0.92)';
-const RED = '#D91E18';      // 签数：高饱和圣诞正红
-const PILL_BORDER = '#FFF3C4';
-const WHITE = '#FFFFFF';
-const MUTED = 'rgba(74,29,18,0.42)';
+const NAME_COLOR = '#FFFFFF';                  // 红丝带上的名字：纯白粗字
+const EMPTY_COLOR = 'rgba(255, 241, 214, 0.58)'; // 空位提示：柔奶油色
+const TICKET_COLOR = '#B81410';                // 奶油小牌上的签数：高饱和圣诞深红
+const TICKET_HALO = 'rgba(255, 252, 245, 0.85)';
 
-// 各档位（#1、#2-3、#4-5、#6-12、#13-20）在 1672×941 画布上的字号与签数红标规格
+// 各档位（#1、#2-3、#4-7、#8-13、#14-20）在 1672×941 画布上的字号规格
 const TIER_SPEC = {
-  1: { nameSize: 28, minSize: 18, emptySize: 22, pillFont: 28, pillPadX: 24, pillH: 40, pillRx: 0.96, pillRy: -0.62 },
-  2: { nameSize: 24, minSize: 15, emptySize: 20, pillFont: 26, pillPadX: 22, pillH: 37, pillRx: 0.96, pillRy: -0.62 },
-  3: { nameSize: 21, minSize: 14, emptySize: 16, pillFont: 22, pillPadX: 18, pillH: 32, pillRx: 0.98, pillRy: -0.66 },
-  4: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 20, pillPadX: 16, pillH: 29, pillRx: 0.98, pillRy: -0.66 },
-  5: { nameSize: 18, minSize: 13, emptySize: 14, pillFont: 20, pillPadX: 16, pillH: 29, pillRx: 0.98, pillRy: -0.66 },
+  1: { nameSize: 28, minSize: 17, emptySize: 22, ticketSize: 27 },
+  2: { nameSize: 25, minSize: 16, emptySize: 20, ticketSize: 24 },
+  3: { nameSize: 18, minSize: 12, emptySize: 15, ticketSize: 19 },
+  4: { nameSize: 17, minSize: 12, emptySize: 14, ticketSize: 18 },
+  5: { nameSize: 17, minSize: 12, emptySize: 14, ticketSize: 18 },
 };
 
 let fontReady = false;
@@ -57,7 +55,7 @@ function fitText(ctx, text, maxW) {
   return chars.join('') + '…';
 }
 
-function drawText(ctx, text, x, y, size, fill, align, maxW, halo = false) {
+function drawText(ctx, text, x, y, size, fill, align, maxW, style = {}) {
   ctx.font = `bold ${size}px ${FAMILY}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
@@ -67,14 +65,24 @@ function drawText(ctx, text, x, y, size, fill, align, maxW, halo = false) {
     m.actualBoundingBoxAscent !== undefined && m.actualBoundingBoxDescent !== undefined
       ? y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2
       : y;
-  if (halo) {
+
+  if (style.halo) {
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = HALO;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = TICKET_HALO;
     ctx.strokeText(shown, x, drawY);
+  }
+
+  ctx.save();
+  if (style.shadow) {
+    ctx.shadowColor = 'rgba(65, 5, 5, 0.78)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1.5;
   }
   ctx.fillStyle = fill;
   ctx.fillText(shown, x, drawY);
+  ctx.restore();
 }
 
 function hashColor(seed) {
@@ -83,7 +91,7 @@ function hashColor(seed) {
   return `hsl(${h % 360}, 45%, 45%)`;
 }
 
-// 把头像按 cover 方式铺满椭圆框（保持原图比例不拉伸，之后统一用 mask.png 裁出花环遮挡）
+// 把头像按 cover 方式铺满挂球（保持原图比例不拉伸，之后统一用 mask.png 裁出挂球边框）
 async function drawAvatarCover(ctx, avatarBuf, slot, name) {
   let img = null;
   if (avatarBuf) {
@@ -117,43 +125,6 @@ async function drawAvatarCover(ctx, avatarBuf, slot, name) {
   }
 }
 
-// 画圆角红色签数胶囊
-function drawTicketPill(ctx, cx, cy, label, spec) {
-  ctx.font = `bold ${spec.pillFont}px ${FAMILY}`;
-  const h = spec.pillH;
-  const r = h / 2;
-  const w = Math.max(h + 10, ctx.measureText(label).width + spec.pillPadX);
-  const x0 = cx - w / 2;
-  const y0 = cy - h / 2;
-
-  const trace = () => {
-    ctx.beginPath();
-    ctx.moveTo(x0 + r, y0);
-    ctx.lineTo(x0 + w - r, y0);
-    ctx.arc(x0 + w - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(x0 + r, y0 + h);
-    ctx.arc(x0 + r, y0 + r, r, Math.PI / 2, (Math.PI * 3) / 2);
-    ctx.closePath();
-  };
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(40, 5, 5, 0.55)';
-  ctx.shadowBlur = 7;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 2;
-  trace();
-  ctx.fillStyle = RED;
-  ctx.fill();
-  ctx.restore();
-
-  trace();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = PILL_BORDER;
-  ctx.stroke();
-
-  drawText(ctx, label, cx, cy, spec.pillFont, WHITE, 'center');
-}
-
 // entries: [{ name, tickets, avatar(Buffer|null) }]，已按名次排好，最多用前 20 个
 async function renderRankImage(entries) {
   ensureFont();
@@ -164,7 +135,7 @@ async function renderRankImage(entries) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(template, 0, 0);
 
-  // 1) 头像：先全部画到一张透明图层上，再用 mask.png 一次裁进 20 个相框（花环和星星保留在前面）
+  // 1) 头像：先全部画到一张透明图层上，再用 mask.png 一次裁进 20 个圣诞挂球
   const layer = createCanvas(template.width, template.height);
   const lctx = layer.getContext('2d');
   lctx.imageSmoothingEnabled = true;
@@ -176,30 +147,37 @@ async function renderRankImage(entries) {
   lctx.drawImage(mask, 0, 0);
   ctx.drawImage(layer, 0, 0);
 
-  // 2) 全部 20 个名额：铭牌写名字，相框右上角贴红色签数小标
+  // 2) 全部 20 个名额：红丝带写纯白名字，奶油小牌写深红签数
   for (let i = 0; i < SLOTS.length; i++) {
     const slot = SLOTS[i];
     const spec = TIER_SPEC[slot.tier] || TIER_SPEC[5];
-    const plateX = slot.plateX ?? slot.cx;
     const e = entries[i];
 
     if (!e) {
-      drawText(ctx, '虚位以待', plateX, slot.plateY, spec.emptySize, MUTED, 'center', slot.plateMaxW);
+      drawText(ctx, '虚位以待', slot.nameX, slot.nameY, spec.emptySize, EMPTY_COLOR, 'center', slot.nameMaxW);
       continue;
     }
 
     const name = cleanName(e.name);
     let size = spec.nameSize;
     ctx.font = `bold ${size}px ${FAMILY}`;
-    while (size > spec.minSize && ctx.measureText(name).width > slot.plateMaxW) {
+    while (size > spec.minSize && ctx.measureText(name).width > slot.nameMaxW) {
       size -= 1;
       ctx.font = `bold ${size}px ${FAMILY}`;
     }
-    drawText(ctx, name, plateX, slot.plateY, size, INK, 'center', slot.plateMaxW, true);
+    drawText(ctx, name, slot.nameX, slot.nameY, size, NAME_COLOR, 'center', slot.nameMaxW, { shadow: true });
 
-    const pillCx = slot.cx + slot.rx * spec.pillRx;
-    const pillCy = slot.cy + slot.ry * spec.pillRy;
-    drawTicketPill(ctx, pillCx, pillCy, `${e.tickets}签`, spec);
+    drawText(
+      ctx,
+      `${e.tickets} 签`,
+      slot.ticketX,
+      slot.ticketY,
+      spec.ticketSize,
+      TICKET_COLOR,
+      'center',
+      slot.ticketMaxW,
+      { halo: true }
+    );
   }
 
   return canvas.toBuffer('image/png');
