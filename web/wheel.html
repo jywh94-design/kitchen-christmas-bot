@@ -423,7 +423,8 @@ function render() {
   } else {
     btn.disabled = true; btn.textContent = '确认中…';
     if (!spinning) $('ticker').textContent = next ? `第 ${next} 位 确认中` : ' ';
-    hint.textContent = '';
+    hint.textContent = state.status === 'waiting' && state.current && state.mode !== 'test'
+      ? `⏳ 请在 ${claimLeft(state.current)} 秒内进入直播频道，否则重抽` : '';
   }
 
   if (!spinning) drawWheel(rot);
@@ -463,17 +464,20 @@ function showOverlay({ avatarUrl, name, title, plate, bar }) {
 }
 function hideOverlay() { clearTimeout(overlayTimer); $('overlay').classList.add('hidden'); }
 
+function claimLeft(c) { return Math.max(0, Math.ceil((c.deadline - (Date.now() + serverOffset)) / 1000)); }
+
 function showPick() {
   const c = state.current;
   clearTimeout(overlayTimer);
   ['ov-avin', 'ov-name', 'ov-plate'].forEach((id) => clearFade($(id)));
-  let plate;
+  let plate, bar = '确认中…';
   if (state.mode === 'test') plate = '预演模式：不检查是否在场';
   else {
-    const left = Math.max(0, Math.ceil((c.deadline - (Date.now() + serverOffset)) / 1000));
+    const left = claimLeft(c);
     plate = `请在 <b>${left}</b> 秒内进入「${esc(state.channelName || '直播频道')}」`;
+    bar = `⏳ 倒计时 ${left} 秒`;   // 红色横条里也显示倒计时，直播画面里更醒目
   }
-  showOverlay({ avatarUrl: c.avatarUrl, name: c.name, title: `第 ${c.place} 位 · 抽到了`, plate, bar: '确认中…' });
+  showOverlay({ avatarUrl: c.avatarUrl, name: c.name, title: `第 ${c.place} 位 · 抽到了`, plate, bar });
 }
 
 function showResult(ev) {
