@@ -2,7 +2,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { getSession, sessionState, spin, setOrder } = require('./draw');
+const { getSession, sessionState, spin, setOrder, skipCurrent, extendCurrent } = require('./draw');
 
 const PAGE_PATH = path.join(__dirname, '..', 'web', 'wheel.html');
 
@@ -40,7 +40,7 @@ function startWebServer() {
         return send(res, 200, fs.readFileSync(PAGE_PATH), 'text/html; charset=utf-8');
       }
 
-      if (url.pathname === '/api/state' || url.pathname === '/api/spin' || url.pathname === '/api/order') {
+      if (url.pathname === '/api/state' || url.pathname === '/api/spin' || url.pathname === '/api/order' || url.pathname === '/api/skip' || url.pathname === '/api/extend') {
         const session = getSession(url.searchParams.get('s') || '');
         if (!session) return json(res, 404, { ok: false, error: 'NOT_FOUND' });
 
@@ -52,6 +52,11 @@ function startWebServer() {
         }
         if (url.pathname === '/api/order' && req.method === 'POST') {
           return setOrder(session, url.searchParams.get('mode') || '')
+            .then((r) => json(res, 200, r))
+            .catch(() => json(res, 500, { ok: false, error: 'SERVER' }));
+        }
+        if ((url.pathname === '/api/skip' || url.pathname === '/api/extend') && req.method === 'POST') {
+          return (url.pathname === '/api/skip' ? skipCurrent(session) : extendCurrent(session))
             .then((r) => json(res, 200, r))
             .catch(() => json(res, 500, { ok: false, error: 'SERVER' }));
         }

@@ -254,14 +254,6 @@ async function cmdDraw(interaction) {
         flags: EPHEMERAL,
       });
     }
-    const channelId = process.env.DRAW_VOICE_CHANNEL_ID;
-    if (channelId) voiceChannel = await interaction.guild.channels.fetch(channelId).catch(() => null);
-    if (!voiceChannel || !voiceChannel.isVoiceBased()) {
-      return interaction.reply({
-        content: '❌ 没找到直播语音频道。请在 Railway 变量里设置 `DRAW_VOICE_CHANNEL_ID`（直播开奖的语音频道 ID）。',
-        flags: EPHEMERAL,
-      });
-    }
   }
 
   const base = publicBaseUrl();
@@ -305,7 +297,7 @@ async function cmdDraw(interaction) {
   );
   await interaction.channel.send(
     `🎡 **幸运转盘开奖开始！**${testMode ? '（预演）' : ''}本次抽 **${session.target}** 位` +
-      (voiceChannel ? `，大家请待在 <#${voiceChannel.id}>！` : '！')
+      (testMode ? '！' : `，大家请待在任意语音频道里，被抽到后 ${cfg.DRAW_CLAIM_SECONDS} 秒内要在语音频道！`)
   );
 }
 

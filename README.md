@@ -11,7 +11,7 @@ Discord 机器人（discord.js v14 + PostgreSQL），部署在 Railway。自动�
 - 得奖名额：入场不满 10 人抽 3 位，满 10 人抽 4 位，之后每多 4 人加 1 位，最多 10 位。
 - 入场满 45 人时，前 3 名升级为「主厨豪华至尊大礼」（只记在数据库和管理员备份里，转盘页和 Discord 公布都不显示奖品类型）。
 - 退群：统计期内退群，他的签数、打卡和被邀请记录全部清零，回来算新人；统计截止后退群不清数据，开奖时转盘自动排除不在服务器的人。
-- 被抽中后 30 秒内必须在直播语音频道，否则当场重抽。每人限中 1 份。
+- 被抽中后 30 秒内必须在服务器的任意语音频道里；时间到了转盘页会弹出「跳过这个人，重抽」和「再等 30 秒」两个按钮，由主厨决定（这期间他进了语音频道会自动确认）。每人限中 1 份。
 
 ## 开奖流程（计划 12月26日 20:00）
 
@@ -38,7 +38,7 @@ Discord 机器人（discord.js v14 + PostgreSQL），部署在 Railway。自动�
 
 必填：`DISCORD_TOKEN`、`CLIENT_ID`、`GUILD_ID`、`DATABASE_URL`
 
-频道和身份组：`ENTRY_ROLE_ID`（入场身份组）、`DRAW_VOICE_CHANNEL_ID`（直播开奖语音频道）、`REPORT_CHANNEL_ID`（战报频道）、`BACKUP_CHANNEL_ID`（管理员备份频道）、`AFK_CHANNEL_ID`（挂机频道，不计语音）、`EXCLUDED_TEXT_CHANNELS`（不计聊天的频道，逗号隔开）
+频道和身份组：`ENTRY_ROLE_ID`（入场身份组）、`DRAW_VOICE_CHANNEL_ID`（已不再使用，可留空）、`REPORT_CHANNEL_ID`（战报频道）、`BACKUP_CHANNEL_ID`（管理员备份频道）、`AFK_CHANNEL_ID`（挂机频道，不计语音）、`EXCLUDED_TEXT_CHANNELS`（不计聊天的频道，逗号隔开）
 
 其他：`EXCLUDED_USER_IDS`（小号、不参加的管理员，逗号隔开）、`EVENT_START_ISO`、`EVENT_END_ISO`、`TEST_FAST`（只用于测试，必须是 `false` 或不设置）、`ALLOW_RESET`、`PUBLIC_URL`（不设就用 Railway 公开域名）、`WHEEL_ANIM_MS`
 

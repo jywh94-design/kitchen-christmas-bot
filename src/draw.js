@@ -257,6 +257,7 @@ function sessionState(session) {
           place: cur.place,
           tickets: cur.tickets,
           deadline: cur.deadline,
+          expired: !!cur.expired,
         }
       : null,
     lastEvent: session.lastEvent,
@@ -271,8 +272,8 @@ function say(session, payload) {
 
 function isPresent(session, userId) {
   if (session.testMode) return true;
-  const vc = session.guild.channels.cache.get(session.voiceChannel.id);
-  return !!vc && vc.members.has(userId);
+  // 服务器里任意一个语音频道都算在场
+  return !!session.guild.voiceStates.cache.get(userId)?.channelId;
 }
 
 // 网页点「转」：服务器决定抽谁
@@ -310,7 +311,7 @@ async function onReveal(session) {
   }
   await say(
     session,
-    `🎲 第 ${cur.place} 位抽到 <@${cur.userId}>！请在 **${cfg.DRAW_CLAIM_SECONDS} 秒**内进入 <#${session.voiceChannel.id}>！`
+    `🎲 第 ${cur.place} 位抽到 <@${cur.userId}>！请在 **${cfg.DRAW_CLAIM_SECONDS} 秒**内进入任意语音频道！`
   );
   session.timers.poll = setInterval(() => checkPresence(session).catch(logErr), 1000);
 }
@@ -323,9 +324,10 @@ async function checkPresence(session) {
     if (isPresent(session, cur.userId)) {
       clearInterval(session.timers.poll);
       await confirmWinner(session);
-    } else if (Date.now() >= cur.deadline) {
-      clearInterval(session.timers.poll);
-      await markAbsent(session);
+    } else if (Date.now() >= cur.deadline && !cur.expired) {
+      // 时间到了不自动重抽：转盘页弹出「跳过 / 再等」让主厨决定；这期间他进了语音频道还是会自动确认
+      cur.expired = true;
+      await say(session, `⏰ <@${cur.userId}> ${cfg.DRAW_CLAIM_SECONDS} 秒到了还没进语音频道，等主厨决定是跳过还是再等一下。`);
     }
   } finally {
     session.checking = false;
@@ -351,6 +353,29 @@ async function confirmWinner(session) {
   }
   await say(session, `🎉 **第 ${place} 位**：<@${cur.userId}>`);
   await finishIfDone(session);
+}
+
+// 主厨在网页上点「跳过这个人」：作废此人，重抽同一个名次
+async function skipCurrent(session) {
+  if (session.status !== 'waiting' || !session.current || session.checking) return { ok: false, error: '现在没有等待确认的人' };
+  session.checking = true;
+  try {
+    clearInterval(session.timers.poll);
+    await markAbsent(session);
+    return { ok: true };
+  } finally {
+    session.checking = false;
+  }
+}
+
+// 主厨在网页上点「再等 N 秒」：重新倒数
+async function extendCurrent(session) {
+  if (session.status !== 'waiting' || !session.current) return { ok: false, error: '现在没有等待确认的人' };
+  const cur = session.current;
+  cur.deadline = Date.now() + cfg.DRAW_CLAIM_SECONDS * 1000;
+  cur.expired = false;
+  await say(session, `⏳ 主厨再给 <@${cur.userId}> **${cfg.DRAW_CLAIM_SECONDS} 秒**，请进入任意语音频道！`);
+  return { ok: true };
 }
 
 async function markAbsent(session) {
@@ -387,4 +412,4 @@ async function finishIfDone(session) {
   });
 }
 
-module.exports = { createSession, getSession, sessionState, spin, buildResultEmbed, closeSession, startVote, setOrder, handleVoteButton };
+module.exports = { createSession, getSession, sessionState, spin, buildResultEmbed, closeSession, startVote, setOrder, handleVoteButton, skipCurrent, extendCurrent };

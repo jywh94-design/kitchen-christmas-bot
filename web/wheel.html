@@ -64,6 +64,11 @@
   #ctrl button, #order button { font:800 20px 'Noto Sans SC','Microsoft YaHei',sans-serif; color:var(--ink); background:#FFF1D6; border:3px solid #EBAA28;
     border-radius:999px; padding:6px 16px; cursor:pointer; box-shadow:0 3px 0 #784609; text-align:left; }
   #ctrl button.on { background:#FFE39A; border-color:#C0392B; }
+  #claimctl { position:fixed; left:50%; bottom:3vh; transform:translateX(-50%); z-index:40; display:flex; gap:18px; }
+  #claimctl[hidden] { display:none; }
+  #claimctl button { font:800 clamp(18px,2.6vh,30px) 'Noto Sans SC','Microsoft YaHei',sans-serif; color:#fff; background:#B3261E; border:4px solid #EBAA28;
+    border-radius:999px; padding:10px 28px; cursor:pointer; box-shadow:0 4px 0 #784609; }
+  #claimctl button.alt { background:#1F7A4D; }
   #order { left:34px; top:420px; width:290px; z-index:5; background:rgba(255,241,214,.96); border:4px solid #B3261E; border-radius:18px; padding:14px; box-shadow:0 0 0 3px #EBAA28; text-align:center; }
   #order h3 { margin:0 0 6px; font-size:22px; }
   #order p { margin:4px 0 10px; font-size:18px; font-weight:700; }
@@ -103,6 +108,10 @@
     <div id="ov-plate" class="tx"></div>
     <div id="ov-bar" class="tx"></div>
   </div>
+</div>
+<div id="claimctl" hidden>
+  <button id="c-skip">跳过这个人，重抽</button>
+  <button id="c-wait" class="alt">再等一会</button>
 </div>
 <canvas id="confetti"></canvas>
 
@@ -424,8 +433,11 @@ function render() {
     btn.disabled = true; btn.textContent = '确认中…';
     if (!spinning) $('ticker').textContent = next ? `第 ${next} 位 确认中` : ' ';
     hint.textContent = state.status === 'waiting' && state.current && state.mode !== 'test'
-      ? `⏳ 请在 ${claimLeft(state.current)} 秒内进入直播频道，否则重抽` : '';
+      ? (state.current.expired ? '⏰ 时间到，请主厨选择：跳过这个人，或再等一会' : `⏳ 请在 ${claimLeft(state.current)} 秒内进入任意语音频道`) : '';
   }
+
+  $('claimctl').hidden = !(state.status === 'waiting' && state.current && state.mode !== 'test' && state.current.expired);
+  $('c-wait').textContent = `再等 ${state.claimSeconds} 秒`;
 
   if (!spinning) drawWheel(rot);
 
@@ -474,8 +486,11 @@ function showPick() {
   if (state.mode === 'test') plate = '预演模式：不检查是否在场';
   else {
     const left = claimLeft(c);
-    plate = `请在 <b>${left}</b> 秒内进入「${esc(state.channelName || '直播频道')}」`;
-    bar = `⏳ 倒计时 ${left} 秒`;   // 红色横条里也显示倒计时，直播画面里更醒目
+    if (c.expired) { plate = '⏰ 时间到！等主厨决定'; bar = '⏰ 时间到'; }
+    else {
+      plate = `请在 <b>${left}</b> 秒内进入任意语音频道`;
+      bar = `⏳ 倒计时 ${left} 秒`;
+    }   // 红色横条里也显示倒计时，直播画面里更醒目
   }
   showOverlay({ avatarUrl: c.avatarUrl, name: c.name, title: `第 ${c.place} 位 · 抽到了`, plate, bar });
 }
@@ -582,6 +597,9 @@ $('spin').addEventListener('click', doSpin);
 $('b-sound').addEventListener('click', () => { soundOn = !soundOn; lsSet('wheel.sound', soundOn); if (!soundOn) Object.keys(sfx).forEach((k) => stopSfx(k, 0)); if (state) renderControls(); });
 $('b-auto').addEventListener('click', () => { autoOn = !autoOn; autoFails = 0; if (state) renderControls(); });
 async function chooseOrder(mode) { const r = await api('/api/order', { method: 'POST' }, '&mode=' + mode); if (!r.ok) $('hint').textContent = r.error || ''; refresh(); }
+async function claimAction(kind) { const r = await api('/api/' + kind, { method: 'POST' }); if (!r.ok) $('hint').textContent = r.error || ''; refresh(); }
+$('c-skip').addEventListener('click', () => claimAction('skip'));
+$('c-wait').addEventListener('click', () => claimAction('extend'));
 $('o-desc').addEventListener('click', () => chooseOrder('desc'));
 $('o-asc').addEventListener('click', () => chooseOrder('asc'));
 addEventListener('resize', layout); layout();
